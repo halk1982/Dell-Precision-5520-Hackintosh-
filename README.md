@@ -4,9 +4,9 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 ## Current checkpoint
 
-**29 November 2026. Tahoe Recovery reached the utilities window on the Dell.** The owner selected **Tahoe Recovery Test (dmg)** after switching the USB EFI from `OpenHfsPlus.efi` to `HfsPlus.efi`. Recovery displayed Restore, Reinstall, the web option and Disk Utility. This is the first successful Tahoe Recovery boot. Keep this USB EFI available as the working Recovery baseline.
+**29 November 2026. Tahoe Recovery 26.7.3 (25G342) booted on the Dell.** The owner selected **Tahoe Recovery Test (dmg)** after switching the USB EFI from `OpenHfsPlus.efi` to `HfsPlus.efi`. Recovery reached the utilities window and `sw_vers` confirmed the version and build. Keep this USB EFI available as the working Recovery baseline.
 
-**Next checkpoint.** In Recovery choose **Utilities → Terminal** and run `sw_vers` and `diskutil list external physical` with the installer stick connected. Connect the 500.1 GB test SSD directly to USB-C, then run `diskutil list external physical` again. Compare the lists to determine whether Tahoe sees the installer stick and the SSD. Stop before selecting an installation destination. The SSD previously contained a partition named `New Volume`. Confirm its current contents and get explicit disk-specific approval before erasing or repartitioning.
+**Next checkpoint.** `diskutil list external physical` printed no disks in Tahoe Recovery. From that same Recovery session, run `diskutil list physical`, `ioreg -p IOUSB -w0` and `ioreg -p IOService -w0 | grep -Ei 'XHC@|TBTU@|AppleUSB.*XHCI|USBHostPort|USBMassStorage'`. Keep the 64 GB stick in the left USB-A port and record whether the 500.1 GB SSD is connected directly to USB-C during the capture. This checks for the physical disks regardless of classification, USB devices and the XHC port nodes. The SSD previously contained a partition named `New Volume`. Confirm its current contents and get explicit disk-specific approval before erasing or repartitioning.
 
 ## Recovery boot investigation
 
