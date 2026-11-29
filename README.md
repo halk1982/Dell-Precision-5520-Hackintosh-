@@ -4,9 +4,13 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 ## Current checkpoint
 
-**29 November 2026. The Tahoe USB port map test is awaiting its first result on the Dell.** The original Tahoe EFI reaches the external installer’s kernel, which times out waiting for the installer volume. The next result to record is whether the port map test reaches the **language chooser or Recovery window**, returns to the **prohibitory sign**, or stops with a **script error in Monterey**. Stop at the chooser or Recovery before selecting an installation destination.
+**29 November 2026. The boot after the USB port map test returned to the prohibitory sign.** The latest recording shows the installer kernel waiting for the same volume UUID. The photo shows the end of the I/O service tree. The earlier XHC branch is outside the photo, so the new capture cannot establish whether ports appeared. The exact map on the stick still needs a readback from Monterey.
 
-Use the 64 GB Tahoe stick directly in the left USB-A port beside USB-C and disconnect the external SSD for this boot. If the test script has already printed `USB map test ready.`, restart, use **F12** to boot the stick, and choose **Install macOS Tahoe (external)** in OpenCore. The picker entry **Shut down (Tahoe test EFI)** identifies the intended EFI. The separate **macOS Installer** entry is a different boot option.
+Next, boot Monterey and verify the XHC map’s `IOClass` on the 64 GB stick. Check whether the working installer volume or installer app already contains an Apple Recovery image and its matching chunklist. A signed Tahoe Recovery image offers a separate boot path. OpenCore can load it as a disk image before kernel handoff, so the Tahoe kernel can use that image as its root device during the test. Stop at the language chooser or Recovery window before selecting an installation destination. [OpenCore Recovery instructions](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Utilities/macrecovery/recovery_urls.txt)
+
+## USB port map test already attempted
+
+The test used the 64 GB stick directly in the left USB-A port beside USB-C, with the external SSD disconnected. The picker entry **Shut down (Tahoe test EFI)** identifies the intended EFI. Choose **Install macOS Tahoe (external)** for the full installer on the stick.
 
 To apply the test from Monterey, run the published script below. It identifies the mounted Tahoe installer and its EFI partition, checks the picker marker and original map, and backs up the map before replacement.
 
@@ -42,7 +46,8 @@ The test switches the built-in XHC controller’s port map from `AppleUSBMergeNu
 1. The downloaded `InstallAssistant.pkg` was verified as signed Apple Software. Apple’s `createinstallmedia` completed, and `diskutil verifyVolume` passed on the resulting HFS+ installer volume. Its volume UUID is `742232D5-8A84-3A2A-8331-DB9CB8ACDCDB`.
 2. F12 loaded the Tahoe test EFI. After selecting the external installer, Apple’s booter loaded the normal kernel collection and handed off to the kernel. The kernel logged the same installer volume UUID and later printed `Still waiting for root device` before the prohibitory sign. It could see the internal NVMe. The early `Err(0xE)` messages appeared before successful kernel handoff.
 3. Earlier boots reproduced the failure with the external SSD disconnected, through a USB-C hub, with the USB ACPI edits below, and with `-igfxvesa`.
-4. The `io=0x1000` diagnostic captured the service tree at the timeout. The internal XHC branch showed `AppleUSBXHCISPT`. No USB port children or installer stick were visible beneath it. Monterey’s corresponding branch has `SS02` with the stick attached. This points to USB port enumeration after the firmware-to-kernel handoff. The next boot tests whether changing how Tahoe applies the port map restores enumeration. [Apple XNU root-device wait code](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/bsddev/IOKitBSDInit.cpp)
+4. The `io=0x1000` diagnostic captured the service tree at the timeout. The internal XHC branch showed `AppleUSBXHCISPT`. No USB port children or installer stick were visible beneath it. Monterey’s corresponding branch has `SS02` with the stick attached. This points to USB port enumeration after the firmware-to-kernel handoff. [Apple XNU root-device wait code](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/bsddev/IOKitBSDInit.cpp)
+5. The reported boot after switching the XHC map to `AppleUSBHostMergeProperties` still stopped before Recovery. Its log shows the same wait for the installer volume. Verify the map on the stick before treating the new matching class as confirmed on hardware.
 
 ### Settings on the test stick
 
@@ -58,4 +63,4 @@ The USB port map script changes `EFI/OC/Kexts/USBPorts.kext/Contents/Info.plist`
 
 ## Resume in a new discussion
 
-Select this GitHub repository on `main` and say, “Read the README and continue the Dell Precision 5520 Tahoe project. Here’s what happened after the USB map test.” Then paste the outcome from the current checkpoint. The next test depends on that outcome. Use the Dell for physical boot tests and keep the internal Monterey EFI available as the recovery path.
+Select this GitHub repository on `main` and say, “Read the README and continue the Dell Precision 5520 Tahoe project.” Include any new output from the current checkpoint. Use the Dell for physical boot tests and keep the internal Monterey EFI available as the recovery path.
