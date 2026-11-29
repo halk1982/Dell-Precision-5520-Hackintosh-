@@ -1,0 +1,61 @@
+# Dell Precision 5520 Hackintosh
+
+This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to the newest stable macOS this hardware can run. The current target is **macOS Tahoe 26.7.3 (25G342)**. The owner wants to test one step at a time, first booting the installer from USB, then testing macOS on an external SSD before deciding whether to upgrade the internal Monterey installation in place and preserve its files and apps.
+
+## Current checkpoint
+
+**29 November 2026. The Tahoe USB port map test is awaiting its first result on the Dell.** The original Tahoe EFI reaches the external installer’s kernel, which times out waiting for the installer volume. The next result to record is whether the port map test reaches the **language chooser or Recovery window**, returns to the **prohibitory sign**, or stops with a **script error in Monterey**. Stop at the chooser or Recovery before selecting an installation destination.
+
+Use the 64 GB Tahoe stick directly in the left USB-A port beside USB-C and disconnect the external SSD for this boot. If the test script has already printed `USB map test ready.`, restart, use **F12** to boot the stick, and choose **Install macOS Tahoe (external)** in OpenCore. The picker entry **Shut down (Tahoe test EFI)** identifies the intended EFI. The separate **macOS Installer** entry is a different boot option.
+
+To apply the test from Monterey, run the published script below. It identifies the mounted Tahoe installer and its EFI partition, checks the picker marker and original map, and backs up the map before replacement.
+
+```bash
+script="$HOME/Downloads/tahoe-usb-map-test.sh"
+curl -fL 'https://raw.githubusercontent.com/halk1982/Dell-Precision-5520-Hackintosh-/8f105259fc241295ce2c8d836e3b27c1134d0549/tahoe-usb-map-test.sh' -o "$script" &&
+/bin/bash "$script"
+```
+
+The test switches the built-in XHC controller’s port map from `AppleUSBMergeNub` to `AppleUSBHostMergeProperties` using the same seven ports. The backup is `USBPorts-before-XHC-test.plist` at the root of the USB EFI partition. To roll back that map from Monterey, run `/bin/bash "$HOME/Downloads/tahoe-usb-map-test.sh" restore`. Apply and restore were checked on copies of the packaged EFI with simulated macOS disk utilities.
+
+## Machine and drives
+
+| Item | Verified setup |
+| --- | --- |
+| Dell Precision 5520 | Intel Core i7-6820HQ (Skylake), 16 GB RAM, Intel HD Graphics 530, NVIDIA dGPU disabled |
+| Internal display and input | 3840 × 2160 touchscreen. Touch and brightness work in Monterey. The touchscreen appears on USB `HS09`. VoodooI2C and VoodooI2CHID are part of the existing input setup. |
+| Internal system | Monterey 12.2 (21D49), OpenCore 0.7.9, `MacBookPro13,3`, approximately 1 TB NVMe. Use this EFI to return to the working Monterey setup. |
+| Wi-Fi | Intel PCI ID `8086:24fd`. Monterey runs AirportItlwm but switching networks or toggling Wi-Fi can require a reboot. The Tahoe test EFI includes itlwm, which uses HeliPort in the installed OS. |
+| USB-A | On the left port, Monterey sees the 64 GB USB 3 stick on `SS02` and saw an older USB stick on `HS02`. The right port did not enumerate that older stick in Monterey. Both USB-A ports worked in Windows. |
+| USB-C | Monterey detected the 500.1 GB external SSD on USB-C while the installer stick was in the left USB-A port. The owner previously reported that USB peripherals on a USB-C monitor stopped after sleep. |
+| External SSD | The 500.1 GB SSD has existing data on a partition named `New Volume`. Check the drive and get the owner’s explicit approval before erasing or repartitioning it. |
+| Installer stick | 64.2 GB GPT drive with a 209.7 MB EFI partition and a Journaled HFS+ volume named `Install macOS Tahoe`. It appeared as `disk2` in Monterey. Check the current identifier before any disk command. |
+
+## Published artifacts
+
+- The 8 GB stick was used for the first OpenCore picker test. The custom shutdown entry confirmed the Dell booted from the test EFI through F12. [OpenCore picker test ZIP](Precision5520-OpenCore-picker-test.zip)
+- The Tahoe installer EFI uses OpenCore 1.0.8 and `MacBookPro16,1`. It supplies a Kaby Lake iGPU spoof for HD 530 through WhateverGreen and preserves the 4K panel EDID with a corrected checksum. The byte values are `16590000` for `device-id` and `00001659` for `AAPL,ig-platform-id`. The config passed OpenCore 1.0.8’s `ocvalidate`. Graphics, sleep, Wi-Fi, touch and brightness still require Tahoe hardware validation. Audio and Bluetooth are deferred. The ZIP includes upstream version references and `Prepare-Identity.command` for a fresh test EFI. Generate identity values locally and keep the resulting config private. [Tahoe 26.7.3 test EFI ZIP](Precision5520-Tahoe-26.7.3-test-EFI.zip)
+- The USB port map test goes on top of the EFI already on the 64 GB installer stick. [USB map test script](tahoe-usb-map-test.sh)
+
+## Boot investigation
+
+1. The downloaded `InstallAssistant.pkg` was verified as signed Apple Software. Apple’s `createinstallmedia` completed, and `diskutil verifyVolume` passed on the resulting HFS+ installer volume. Its volume UUID is `742232D5-8A84-3A2A-8331-DB9CB8ACDCDB`.
+2. F12 loaded the Tahoe test EFI. After selecting the external installer, Apple’s booter loaded the normal kernel collection and handed off to the kernel. The kernel logged the same installer volume UUID and later printed `Still waiting for root device` before the prohibitory sign. It could see the internal NVMe. The early `Err(0xE)` messages appeared before successful kernel handoff.
+3. Earlier boots reproduced the failure with the external SSD disconnected, through a USB-C hub, with the USB ACPI edits below, and with `-igfxvesa`.
+4. The `io=0x1000` diagnostic captured the service tree at the timeout. The internal XHC branch showed `AppleUSBXHCISPT`. No USB port children or installer stick were visible beneath it. Monterey’s corresponding branch has `SS02` with the stick attached. This points to USB port enumeration after the firmware-to-kernel handoff. The next boot tests whether changing how Tahoe applies the port map restores enumeration. [Apple XNU root-device wait code](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/bsddev/IOKitBSDInit.cpp)
+
+### Settings on the test stick
+
+These troubleshooting changes were applied to the copy on the 64 GB stick after extracting the Tahoe EFI ZIP. The ZIP is the baseline for comparison.
+
+| Setting | Published EFI | Diagnostic boot on the stick |
+| --- | --- | --- |
+| `ACPI.Add.8.Enabled` for `SSDT-USBP.aml` | `true` | `false` |
+| `ACPI.Delete.0.Enabled` for `xh_rvp11` | `true` | `false` |
+| `boot-args` | `-v keepsyms=1 debug=0x100 agdpmod=vit9696` | `-v keepsyms=1 debug=0x100 agdpmod=vit9696 -igfxvesa io=0x1000` |
+
+The USB port map script changes `EFI/OC/Kexts/USBPorts.kext/Contents/Info.plist`. Its two replacements apply to the `MacBookPro16,1-XHC` personality. The XHC map contains `HS01`, `HS02`, `HS04`, `HS09`, `HS12`, `SS01` and `SS02`. The Thunderbolt USB controller uses the separate `TBTU` personality.
+
+## Resume in a new discussion
+
+Select this GitHub repository on `main` and say, “Read the README and continue the Dell Precision 5520 Tahoe project. Here’s what happened after the USB map test.” Then paste the outcome from the current checkpoint. The next test depends on that outcome. Use the Dell for physical boot tests and keep the internal Monterey EFI available as the recovery path.
