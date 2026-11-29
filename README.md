@@ -4,9 +4,11 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 ## Current checkpoint
 
-**29 November 2026. The boot after the USB port map test returned to the prohibitory sign.** The latest recording shows the installer kernel waiting for the same volume UUID. The photo shows the end of the I/O service tree. The earlier XHC branch is outside the photo, so the new capture cannot establish whether ports appeared. The exact map on the stick still needs a readback from Monterey.
+**29 November 2026. The USB port map change is confirmed and the full installer still times out.** Monterey read back `AppleUSBHostMergeProperties` from the installer stick. The failed Tahoe boot waited for the same installer volume UUID. Its photo shows the end of the I/O service tree, with the XHC branch outside the photo.
 
-Next, boot Monterey and verify the XHC map’s `IOClass` on the 64 GB stick. Check whether the working installer volume or installer app already contains an Apple Recovery image and its matching chunklist. A signed Tahoe Recovery image offers a separate boot path. OpenCore can load it as a disk image before kernel handoff, so the Tahoe kernel can use that image as its root device during the test. Stop at the language chooser or Recovery window before selecting an installation destination. [OpenCore Recovery instructions](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Utilities/macrecovery/recovery_urls.txt)
+**Next test. Boot the Tahoe Recovery image from memory.** The 64 GB stick already has `BaseSystem/BaseSystem.dmg` and `BaseSystem/BaseSystem.chunklist` on its HFS+ installer volume. Copy the pair into a new `com.apple.recovery.boot` folder at the root of that same volume and add the label `Tahoe Recovery Test` in `.contentDetails`. Leave `DmgLoading=Signed` in effect. OpenCore can verify and load the Recovery image into memory before starting Tahoe. The Recovery test exercises a different route to the kernel’s root device. [OpenCore Recovery discovery](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Library/OcBootManagementLib/BootEntryInfo.c) · [OpenCore Recovery image loading](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Library/OcBootManagementLib/DmgBootSupport.c)
+
+Use F12 to start the Tahoe stick from the left USB-A port and press **Space** in OpenCore to reveal Recovery entries. Choose **Tahoe Recovery Test** with the **(dmg)** suffix. If that entry is absent, record the picker result. If it opens the language chooser or Recovery, stop before selecting an installation destination. The Dell has yet to verify that its HFS+ installer volume exposes the new Recovery entry.
 
 ## USB port map test already attempted
 
@@ -47,7 +49,7 @@ The test switches the built-in XHC controller’s port map from `AppleUSBMergeNu
 2. F12 loaded the Tahoe test EFI. After selecting the external installer, Apple’s booter loaded the normal kernel collection and handed off to the kernel. The kernel logged the same installer volume UUID and later printed `Still waiting for root device` before the prohibitory sign. It could see the internal NVMe. The early `Err(0xE)` messages appeared before successful kernel handoff.
 3. Earlier boots reproduced the failure with the external SSD disconnected, through a USB-C hub, with the USB ACPI edits below, and with `-igfxvesa`.
 4. The `io=0x1000` diagnostic captured the service tree at the timeout. The internal XHC branch showed `AppleUSBXHCISPT`. No USB port children or installer stick were visible beneath it. Monterey’s corresponding branch has `SS02` with the stick attached. This points to USB port enumeration after the firmware-to-kernel handoff. [Apple XNU root-device wait code](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/bsddev/IOKitBSDInit.cpp)
-5. The reported boot after switching the XHC map to `AppleUSBHostMergeProperties` still stopped before Recovery. Its log shows the same wait for the installer volume. Verify the map on the stick before treating the new matching class as confirmed on hardware.
+5. The boot after switching the XHC map to `AppleUSBHostMergeProperties` still stopped before Recovery. Its log shows the same wait for the installer volume. The later Monterey readback confirmed the new matching class was on the stick.
 
 ### Settings on the test stick
 
