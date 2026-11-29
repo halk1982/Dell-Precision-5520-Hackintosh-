@@ -12,7 +12,9 @@ During the first install attempt, the installer began unmounting volumes and sto
 
 The staged **macOS Installer (external)** boot reached the progress screen. It remained at **Less than a minute remaining** for a prolonged period. After a power cycle, the same stage restarted at an estimated 26 minutes and stalled again at the final time estimate.
 
-**Next checkpoint.** Stop the stalled attempt and boot Monterey via the internal EFI with the 500.1 GB SSD connected. Read `diskutil list external physical` and `diskutil apfs list` to identify the external APFS container and its volume roles. Check the mounted `TahoeTest` volumes for `install.log`, `ia.log` or `macOS Install Data` before another installer boot. Use the logs or staged volumes to decide whether the installation can resume. The original USB entry is **Install macOS Tahoe (external)**. An old internal **macOS Installer** entry is also present.
+**30 November 2026. The owner returned to Monterey after the second stall.** The external SSD's APFS container held 37.7 GB, including a 12.7 GB `TahoeTest` System volume, 20.7 GB on `TahoeTest - Data`, and populated Preboot and Recovery volumes. Monterey reported the System volume as `Sealed: No`. The Data volume contains `/Volumes/TahoeTest - Data/macOS Install Data/ia.log`.
+
+**Next checkpoint.** Read the last 100 lines of the external SSD's `ia.log` from Monterey and list the snapshots on `/Volumes/TahoeTest` with `diskutil apfs listSnapshots`. Use the log and snapshot state to identify the step that stalled before another installer boot. The original USB entry is **Install macOS Tahoe (external)**. An old internal **macOS Installer** entry is also present.
 
 To return to the working installer configuration from Monterey, run `bash tahoe-boot-mode.sh installer` with the 64 GB stick attached. The helper saves the verified Recovery config as `EFI/OC/config.recovery-verified.plist` and clears the temporary `Misc.BlessOverride` entry. Use F12 and choose **Install macOS Tahoe (external)**. The helper's `recovery` mode restores the verified RAM-backed Recovery option. [Boot mode helper](tahoe-boot-mode.sh)
 
