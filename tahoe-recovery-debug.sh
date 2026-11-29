@@ -39,7 +39,12 @@ if [[ "$action" == log ]]; then
     log=$(find "$efi" -maxdepth 1 -type f -name 'opencore-*.txt' | sort | tail -n 1)
     [[ -n "$log" ]] || fail "OpenCore has not written a boot log to this USB."
     printf 'Log: %s\n' "$(basename "$log")"
-    awk '/OCB: Should boot from.*Tahoe Recovery Test/ { selected=1 } selected && /OCB:|OCJS:|OCDI:|OCRD:/ { print } END { if (!selected) exit 1 }' "$log" |
+    awk '
+        /OCB: Should boot from.*Tahoe Recovery Test/ { selected=1 }
+        selected && /OCB: Restored mode/ { exit }
+        selected && /OCB:|OCJS:|OCDI:|OCRAM:/ { print }
+        END { if (!selected) exit 1 }
+    ' "$log" |
         tail -n 100 || fail "This log does not contain a Tahoe Recovery Test selection."
     exit 0
 fi
