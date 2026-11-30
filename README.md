@@ -4,7 +4,7 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 ## Current checkpoint
 
-**29 November 2026. The full Tahoe 26.7.3 installer boots to its utilities window.** The owner booted **Install macOS Tahoe (external)** with the working HFS+ driver and USBToolBox map, then reported Restore, Install Tahoe, the web browser and Disk Utility. Earlier Tahoe Recovery checks listed both external drives. The install to the external SSD is the next checkpoint.
+**29 November 2026. The full Tahoe 26.7.3 installer boots to its utilities window.** The owner booted **Install macOS Tahoe (external)** with the working HFS+ driver and USBToolBox map, then reported Restore, Install Tahoe, the web browser and Disk Utility. Earlier Tahoe Recovery checks listed both external drives. Installation on the external SSD later failed staged content verification.
 
 The owner authorized erasing the 500.1 GB external SSD. The erase completed and created the GUID partition map and APFS volume `TahoeTest`. In that installer session, the SSD was `disk5`, its APFS physical store was `disk5s2` and the mounted volume was `disk6s1`. `diskutil info` reported External, USB, writable and `OS Can Be Installed: Yes`. The 64.2 GB installer stick was `disk2`. The 1 TB internal NVMe remains the Monterey system and is outside the external installation test.
 
@@ -34,7 +34,9 @@ The owner ran `/bin/bash "/Volumes/Image Volume/tahoe-storage-check.sh"` from th
 
 The `TahoeFresh` log repeats `com.apple.osinstall` code `-81` and `MobileSoftwareUpdateBOMErrorDomain` code `1` for the same `megatron_hsjs_v1_8bit.mlmodelc/model.espresso.weights` asset in build 25G342. The reported pair is `fb0ea78a vs adf76f22`, compared with `fb0ea78a vs 2201c0cc` on `TahoeTest`. A clean per-volume install still failed verification, with one checksum changing between attempts. The installer removed the incomplete System volume. The verified bulk copy establishes a successful USB transfer, while inconsistent staged file verification can still involve RAM, the external storage path, or the installer process.
 
-**Next checkpoint.** With the Dell off, disconnect the external drives. Use F12 → **Diagnostics** and run the built-in memory test, using thorough mode if available. Record whether the test passes and any ePSA error code. This tests the machine's memory outside macOS before another install attempt. Keep the second Windows SSD disabled. If memory passes, the next controlled comparison is the external SSD or connection with the installer build held fixed.
+The owner reports roughly two to three years of normal use with Monterey and Windows, with occasional Monterey freezes, and identified the portable SSD as a roughly ten-year-old FaznSlim. The storage comparison takes priority over the proposed F12 memory test. A different target can test whether the external SSD or its connection contributed to the staged verification failures. The successful full-image copy is one verified transfer.
+
+**Next checkpoint.** Inspect the second internal SSD as a possible installation target that preserves Windows. Disconnect the external drives with the Dell off, re-enable only the previously disabled Windows SSD in BIOS, and boot the regular Monterey EFI. Run `diskutil list internal physical` to identify the Windows drive and partition scheme. Check for suitable unallocated space before considering a separate APFS partition. Resizing or adding a partition on the Windows disk requires the owner's explicit approval before disk changes. A known-good external SSD or another connection remains an independent comparison.
 
 To return to the working installer configuration from Monterey, run `bash tahoe-boot-mode.sh installer` with the 64 GB stick attached. The helper saves the verified Recovery config as `EFI/OC/config.recovery-verified.plist` and clears the temporary `Misc.BlessOverride` entry. Use F12 and choose **Install macOS Tahoe (external)**. The helper's `recovery` mode restores the verified RAM-backed Recovery option. [Boot mode helper](tahoe-boot-mode.sh)
 
@@ -79,11 +81,11 @@ The test switches the built-in XHC controller’s port map from `AppleUSBMergeNu
 | Dell Precision 5520 | Intel Core i7-6820HQ (Skylake), 16 GB RAM, Intel HD Graphics 530, NVIDIA dGPU disabled |
 | Internal display and input | 3840 × 2160 touchscreen. Touch and brightness work in Monterey. The touchscreen appears on USB `HS09`. VoodooI2C and VoodooI2CHID are part of the existing input setup. |
 | Internal system | Monterey 12.2 (21D49), OpenCore 0.7.9, `MacBookPro13,3`, approximately 1 TB NVMe. Use this EFI to return to the working Monterey setup. |
-| Second internal SSD | Windows 10, disabled in BIOS during Tahoe testing. |
+| Second internal SSD | Windows 10, disabled in BIOS during previous Tahoe testing. Pending read-only inventory. |
 | Wi-Fi | Intel PCI ID `8086:24fd`. Monterey runs AirportItlwm but switching networks or toggling Wi-Fi can require a reboot. The Tahoe test EFI includes itlwm, which uses HeliPort in the installed OS. |
 | USB-A | On the left port, Monterey sees the 64 GB USB 3 stick on `SS02` and saw an older USB stick on `HS02`. The right port did not enumerate that older stick in Monterey. Both USB-A ports worked in Windows. |
 | USB-C | Monterey detected the 500.1 GB external SSD on USB-C while the installer stick was in the left USB-A port. The owner previously reported that USB peripherals on a USB-C monitor stopped after sleep. |
-| External SSD | The 500.1 GB SSD has existing data on a partition named `New Volume`. Check the drive and get the owner’s explicit approval before erasing or repartitioning it. |
+| External SSD | Roughly ten-year-old 500.1 GB FaznSlim portable SSD. The owner authorized erasing its original `New Volume` partition. It now holds the APFS volumes and logs from the incomplete Tahoe installs. |
 | Installer stick | 64.2 GB GPT drive with a 209.7 MB EFI partition and a Journaled HFS+ volume named `Install macOS Tahoe`. It appeared as `disk2` in Monterey. Check the current identifier before any disk command. |
 
 ## Published artifacts
