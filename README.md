@@ -1,8 +1,14 @@
 # Dell Precision 5520 Hackintosh
 
-This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to the newest stable macOS this hardware can run. The current target is **macOS Tahoe 26.7.3 (25G342)**. The owner wants to test one step at a time, first booting the installer from USB, then testing macOS on an external SSD before deciding whether to upgrade the internal Monterey installation in place and preserve its files and apps.
+This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to the newest stable macOS this hardware can run. The current target is **macOS Sequoia 15**, which meets the owner's app-compatibility needs. Earlier experiments targeted **macOS Tahoe 26.7.3 (25G342)**. The owner wants to test one step at a time, first booting the installer from USB, then testing macOS on an external SSD before deciding whether to upgrade the internal Monterey installation in place and preserve its files and apps.
+
+## Latest checkpoint: Sequoia
+
+**5 December 2026.** The full Sequoia installer boots after correcting the USB OpenCore kext version filters, but the external installation has not finalized. The [Codex handoff](docs/sequoia-handoff-2026-12-05.md) records the current USB and disk state, the Tahoe and Sequoia tests, and the next diagnostic. The original Monterey EFI and Windows SSD remain unchanged.
 
 ## Current checkpoint
+
+*Historical Tahoe checkpoint (November 2026).*
 
 **29 November 2026. The full Tahoe 26.7.3 installer boots to its utilities window.** The owner booted **Install macOS Tahoe (external)** with the working HFS+ driver and USBToolBox map, then reported Restore, Install Tahoe, the web browser and Disk Utility. Earlier Tahoe Recovery checks listed both external drives. Installation on the external SSD later failed staged content verification.
 
