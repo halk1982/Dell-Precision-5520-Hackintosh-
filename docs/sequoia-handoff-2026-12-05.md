@@ -73,6 +73,15 @@ Setup Assistant showed the native Wi-Fi choice disabled. The USB EFI includes `i
 
 After the repeat boot, the owner reported persistent flicker, intermittently delayed or missed trackpad clicks, and a USB-C Ethernet adapter that did not appear to work in Sequoia. In Monterey, capture the display mode and EDID, HID services and loaded input drivers, plus the USB tree and network ports with the adapter attached. Stage the official HeliPort 1.5.0 disk image in `Users/Shared` on the external `SequoiaLegacy - Data` volume. It will be available at `/Users/Shared/HeliPort-1.5.0.dmg` after booting Sequoia. [HeliPort 1.5.0 release](https://github.com/OpenIntelWireless/HeliPort/releases/tag/v1.5.0)
 
+
+The owner verified the HeliPort image on the external Data volume. Installation and a Wi-Fi connection test in Sequoia are pending. The Monterey comparison established these points:
+
+- The internal display runs at 3840 × 2160 with 1920 × 1080 UI scaling at 60 Hz. Monterey's effective EDID and injected EDID match. Compared with the published test EFI EDID, only the checksum byte differs. Both advertise 4K at 60 Hz and 48 Hz. Check the live Sequoia EDID and framebuffer settings to determine why its Displays menu only offers 48 Hz.
+- Monterey binds `VoodooI2CTouchscreenHIDEventDriver` to the USB touchscreen and exposes `VoodooI2CPrecisionTouchpadHIDEventDriver` for the I2C trackpad. Both personalities are in the test EFI's VoodooI2CHID bundle, which is disabled after the earlier shutdown panic. The Sequoia trackpad click symptom still needs confirmation for physical presses and taps.
+- Monterey enumerates the Ethernet adapter under the second USB controller as `USB 10/100/1000 LAN` and creates a network interface. Compare USB enumeration and network service creation in Sequoia with the adapter in the same port.
+
+Tahoe remains a separate experiment. This Dell reached Tahoe Recovery and the installer, but the prior attempts did not produce a verified sealed, bootable system. The related Precision 5510 project reports Tahoe and accelerated Kaby Lake-spoofed HD 530 on the same CPU. The 5520's Tahoe VoiceTrigger asset checksum failure differs from the earlier Sequoia IMG4 board-ID mismatch. [Precision 5510 Tahoe results](https://github.com/harshavardhanr05/Dell-Precision-5510-Opencore-Tahoe)
+
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
 To roll back the USB in Monterey, run `bash sequoia-x86legacy-test.sh restore` and verify `USB SecureBootModel = Default`. Keep the backup private because it contains the machine’s identity values.
