@@ -87,6 +87,8 @@ Tahoe remains a separate experiment. This Dell reached Tahoe Recovery and the in
 
 Run `bash sequoia-trackpad-test.sh apply` with the 64 GB installer USB connected. The helper uses a copy of the USB’s existing VoodooI2CHID bundle and restricts its multitouch, precision touchpad, stylus, and touchscreen personalities to I2C. It points the Darwin 24 entry at the copy and skips the PS/2 pointing plugins on Darwin 24. The PS/2 keyboard entry stays enabled. The rollback config is saved as `EFI/OC/config.before-sequoia-trackpad.plist`. [Trackpad test helper](../sequoia-trackpad-test.sh)
 
+The first Dell run copied the test bundle to the USB. macOS added AppleDouble sidecars on the FAT EFI partition, and the original comparison stopped before changing the boot configuration. The helper now excludes `._*` sidecars from the comparison and still checks the kext files. It can reuse the staged bundle after verifying it.
+
 Boot `SequoiaLegacy (external)` through F12 and the USB text picker. Test holding a physical click to drag a Finder window. Check the IOService tree for VoodooI2CHID and VoodooI2CPrecisionTouchpadHIDEventDriver under TPXX. If the trackpad works, check a normal restart for the earlier shutdown panic. The USB touchscreen remains outside the test driver's match.
 
 Run `bash sequoia-trackpad-test.sh restore` from Sequoia or Monterey to restore the previous USB config. Keep the backup private.

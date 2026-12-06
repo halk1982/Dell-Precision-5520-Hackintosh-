@@ -110,7 +110,8 @@ if [[ "$action" == apply ]]; then
         sudo cp -R "$work/$test_bundle" "$usb_stage/$test_bundle"
         sudo mv -n "$usb_stage/$test_bundle" "$oc/Kexts/"
     fi
-    diff -qr "$work/$test_bundle" "$installed" || fail "USB test bundle differs from the prepared copy."
+    # macOS can write AppleDouble sidecars when copying bundles to the FAT EFI.
+    diff -qr -x '._*' "$work/$test_bundle" "$installed" || fail "USB test bundle differs from the prepared copy."
     if [[ ! -e "$backup" ]]; then
         sudo cp "$cfg" "$usb_stage/baseline.plist"
         sudo mv -n "$usb_stage/baseline.plist" "$backup"
