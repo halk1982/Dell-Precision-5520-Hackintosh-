@@ -4,11 +4,11 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 ## Latest checkpoint: Sequoia
 
-**6 December 2026.** The Dell reached Sequoia Setup Assistant from the sealed `SequoiaLegacy` installation on the docked SSD. The successful boot used the 64 GB USB’s OpenCore 1.0.8 DEBUG EFI with `SecureBootModel=x86legacy`, `AppleDebug=true`, and `ApplePanic=true`.
+**6 December 2026.** The Dell reached the Sequoia desktop from the sealed `SequoiaLegacy` installation on the docked SSD. The successful boot used the 64 GB USB’s OpenCore 1.0.8 DEBUG EFI with `SecureBootModel=x86legacy`, `AppleDebug=true`, and `ApplePanic=true`.
 
 The earlier `SequoiaTest` attempt stopped at system sealing with an IMG4 board-ID mismatch and error 1130. The first staged run on `SequoiaLegacy` left only a preparation snapshot. The recorded resume produced a final `com.apple.os.update-<hash>` snapshot and Monterey reported `Sealed: Yes`. The first boot of the sealed system restarted before Setup Assistant. The next boot reached Setup Assistant after boot and panic logging were enabled. The cause of the earlier restart remains undetermined.
 
-The next validation is to finish setup, confirm the Sequoia version and external root volume at the desktop, then check whether the same USB configuration boots again. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
+The next validation is to confirm the Sequoia version and external root volume from the desktop, then check whether the same USB configuration boots again. Keyboard layout and Wi-Fi still need testing. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
 
 
 ## Current checkpoint

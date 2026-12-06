@@ -69,7 +69,7 @@ Run `bash sequoia-x86legacy-test.sh capture` in Monterey with the test USB conne
 
 With both capture options enabled and the USB still set to x86legacy, the next boot reached the macOS Setup Assistant country or region screen on 6 December. This confirms a first successful boot of the sealed external system. The preceding reboot’s cause is still unknown. Finish setup and verify the external root volume and a repeat boot before changing the working USB configuration.
 
-Setup Assistant showed the native Wi-Fi choice disabled. The USB EFI includes `itlwm.kext` for the Intel adapter, and the OpenCore log showed its injection. This driver uses the HeliPort client after setup. Complete Setup Assistant offline and test connection from the desktop. [HeliPort stable release](https://github.com/OpenIntelWireless/HeliPort/releases/latest)
+Setup Assistant showed the native Wi-Fi choice disabled. The USB EFI includes `itlwm.kext` for the Intel adapter, and the OpenCore log showed its injection. This driver uses the HeliPort client after setup. The owner completed setup offline and reached the desktop, where Keyboard Setup Assistant opened. If typing works, quit the keyboard prompt. Verify the input layout and test Wi-Fi with HeliPort from the desktop. [HeliPort stable release](https://github.com/OpenIntelWireless/HeliPort/releases/latest)
 
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
