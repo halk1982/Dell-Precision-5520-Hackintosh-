@@ -1,5 +1,5 @@
 #!/bin/bash
-# Apply or roll back the Sequoia USB boot model and optional boot logging.
+# Apply or roll back the Sequoia USB boot model, boot logging, or display test.
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -7,8 +7,8 @@ field() { plutil -extract "$1" raw -o - "$2"; }
 
 action=${1:-apply}
 case "$action" in
-    apply|restore|capture|restore-capture) ;;
-    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture]" ;;
+    apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock) ;;
+    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock]" ;;
 esac
 
 installer="/Volumes/Install macOS Sequoia"
@@ -43,10 +43,14 @@ case "$action" in
         backup="$oc/config.before-sequoia-boot-capture.plist"
         baseline_model=x86legacy
         ;;
+    pixel-clock|restore-pixel-clock)
+        backup="$oc/config.before-sequoia-pixel-clock.plist"
+        baseline_model=x86legacy
+        ;;
 esac
 baseline="$backup"
 if [[ ! -e "$backup" ]]; then
-    [[ "$action" == apply || "$action" == capture ]] || fail "Missing rollback copy."
+    [[ "$action" != restore* ]] || fail "Missing rollback copy."
     baseline="$cfg"
 fi
 [[ $(field Misc.Security.SecureBootModel "$baseline") == "$baseline_model" ]] || fail "Expected the $baseline_model baseline."
@@ -71,6 +75,18 @@ case "$action" in
         plutil -replace Misc.Debug.AppleDebug -bool true "$draft"
         plutil -replace Misc.Debug.ApplePanic -bool true "$draft"
         ;;
+    pixel-clock|restore-pixel-clock)
+        igpu='DeviceProperties.Add.PciRoot(0x0)/Pci(0x2,0x0)'
+        pixel_clock_key="$igpu.enable-max-pixel-clock-override"
+        plutil -extract "$igpu.AAPL,ig-platform-id" xml1 -o - "$baseline" >/dev/null ||
+            fail "Missing Intel graphics device properties."
+        for key in "$pixel_clock_key" "$igpu.max-pixel-clock-frequency"; do
+            if plutil -extract "$key" xml1 -o - "$baseline" >/dev/null 2>&1; then
+                fail "The USB baseline already has a pixel clock setting."
+            fi
+        done
+        plutil -insert "$pixel_clock_key" -xml '<data>AQAAAA==</data>' "$draft"
+        ;;
 esac
 plutil -lint "$draft"
 cmp -s "$cfg" "$baseline" || cmp -s "$cfg" "$draft" || fail "USB config differs from both known states."
@@ -84,7 +100,7 @@ if [[ ! -e "$backup" ]]; then
     pending=''
 fi
 source_cfg="$draft"
-if [[ "$action" == restore || "$action" == restore-capture ]]; then source_cfg="$backup"; fi
+if [[ "$action" == restore* ]]; then source_cfg="$backup"; fi
 if ! cmp -s "$cfg" "$source_cfg"; then
     pending=$(sudo mktemp "$oc/.sequoia-config.XXXXXX")
     sudo cp "$source_cfg" "$pending"
@@ -98,4 +114,8 @@ if [[ "$action" == capture || "$action" == restore-capture ]]; then
     printf 'AppleDebug = %s\n' "$(field Misc.Debug.AppleDebug "$cfg")"
     printf 'ApplePanic = %s\n' "$(field Misc.Debug.ApplePanic "$cfg")"
 fi
+case "$action" in
+    pixel-clock) printf '%s\n' 'Sequoia pixel clock override ready on the installer USB.' ;;
+    restore-pixel-clock) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
+esac
 printf 'Rollback copy: %s\n' "$backup"
