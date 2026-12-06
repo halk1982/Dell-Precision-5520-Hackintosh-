@@ -8,7 +8,7 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 The earlier `SequoiaTest` attempt stopped at system sealing with an IMG4 board-ID mismatch and error 1130. The first staged run on `SequoiaLegacy` left only a preparation snapshot. The recorded resume produced a final `com.apple.os.update-<hash>` snapshot and Monterey reported `Sealed: Yes`. The first boot of the sealed system restarted before Setup Assistant. The next boot reached Setup Assistant after boot and panic logging were enabled. The cause of the earlier restart remains undetermined.
 
-The desktop confirms macOS 15.8.3 (24H241) running from the sealed external root. The owner reports possible typing-related display flicker, a nonfunctional touchscreen, and greyed-out native Wi-Fi. Check graphics acceleration, the touchscreen on USB HS09, and the loaded Intel wireless driver before changing the test EFI. A repeat boot with the same configuration remains pending. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
+The desktop confirms macOS 15.8.3 (24H241) running from the sealed external root. The owner reports possible typing-related display flicker, a nonfunctional touchscreen, and greyed-out native Wi-Fi. The running system shows the touchscreen and an HID interface on USB HS09, and itlwm 2.3.0 and WhateverGreen 1.7.1 are loaded. Confirm the display and Metal report and check how the digitizer appears to HID services before changing the test EFI. A repeat boot with the same configuration remains pending. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
 
 
 ## Current checkpoint
