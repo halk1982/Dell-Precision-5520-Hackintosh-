@@ -7,8 +7,12 @@ field() { plutil -extract "$1" raw -o - "$2"; }
 
 action=${1:-apply}
 case "$action" in
-    apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling) ;;
-    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling]" ;;
+    apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling|mobile-framebuffer|restore-mobile-framebuffer) ;;
+    *)
+        fail "Usage: bash sequoia-x86legacy-test.sh
+  [apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|
+   y-tiling|restore-y-tiling|mobile-framebuffer|restore-mobile-framebuffer]"
+        ;;
 esac
 
 installer="/Volumes/Install macOS Sequoia"
@@ -51,6 +55,10 @@ case "$action" in
         backup="$oc/config.before-sequoia-y-tiling.plist"
         baseline_model=x86legacy
         ;;
+    mobile-framebuffer|restore-mobile-framebuffer)
+        backup="$oc/config.before-sequoia-mobile-framebuffer.plist"
+        baseline_model=x86legacy
+        ;;
 esac
 baseline="$backup"
 if [[ ! -e "$backup" ]]; then
@@ -66,6 +74,7 @@ cleanup() {
 }
 trap cleanup EXIT
 cp "$baseline" "$draft"
+igpu='DeviceProperties.Add.PciRoot(0x0)/Pci(0x2,0x0)'
 case "$action" in
     apply|restore)
         plutil -replace Misc.Security.SecureBootModel -string x86legacy "$draft"
@@ -80,7 +89,6 @@ case "$action" in
         plutil -replace Misc.Debug.ApplePanic -bool true "$draft"
         ;;
     pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling)
-        igpu='DeviceProperties.Add.PciRoot(0x0)/Pci(0x2,0x0)'
         plutil -extract "$igpu.AAPL,ig-platform-id" xml1 -o - "$baseline" >/dev/null ||
             fail "Missing Intel graphics device properties."
         case "$action" in
@@ -99,6 +107,17 @@ case "$action" in
             fi
         done
         plutil -insert "$property" -xml '<data>AQAAAA==</data>' "$draft"
+        ;;
+    mobile-framebuffer|restore-mobile-framebuffer)
+        if plutil -extract "$igpu.AAPL,GfxYTile" xml1 -o - "$baseline" >/dev/null 2>&1; then
+            fail "Restore the Y-tiling test baseline before starting the mobile framebuffer test."
+        fi
+        platform=$(plutil -extract "$igpu.AAPL,ig-platform-id" xml1 -o - "$baseline" | tr -d '[:space:]')
+        device=$(plutil -extract "$igpu.device-id" xml1 -o - "$baseline" | tr -d '[:space:]')
+        [[ "$platform" == *'<data>AAAWWQ==</data>'* && "$device" == *'<data>FlkAAA==</data>'* ]] ||
+            fail "Expected the 0x59160000 framebuffer and 0x5916 device ID."
+        plutil -replace "$igpu.AAPL,ig-platform-id" -xml '<data>AAAbWQ==</data>' "$draft"
+        plutil -replace "$igpu.device-id" -xml '<data>G1kAAA==</data>' "$draft"
         ;;
 esac
 plutil -lint "$draft"
@@ -132,5 +151,7 @@ case "$action" in
     restore-pixel-clock) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
     y-tiling) printf '%s\n' 'Sequoia Y-tiling test ready on the installer USB.' ;;
     restore-y-tiling) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
+    mobile-framebuffer) printf '%s\n' 'Sequoia 0x591B mobile framebuffer test ready on the installer USB.' ;;
+    restore-mobile-framebuffer) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
 esac
 printf 'Rollback copy: %s\n' "$backup"

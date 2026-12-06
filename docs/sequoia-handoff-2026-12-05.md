@@ -103,7 +103,14 @@ Run `bash sequoia-x86legacy-test.sh pixel-clock` to enable `enable-max-pixel-clo
 
 ### Sequoia graphics glitch test
 
-WhateverGreen documents `AAPL,GfxYTile` for graphics glitches when Skylake uses Kaby Lake drivers. Run `bash sequoia-x86legacy-test.sh y-tiling` to add just that property to the test USB. The helper backs up the current USB config with the trackpad and pixel clock changes. The Dell booted and IORegistry showed `AAPL,GfxYTile=<01000000>`, but the owner reported that flicker persisted. Run `bash sequoia-x86legacy-test.sh restore-y-tiling` to restore the prior config with the trackpad and 60 Hz fixes. Collect kernel and WindowServer display events immediately after reproducing the symptom to check for a framebuffer underrun, GPU reset, or link event. [WhateverGreen Skylake guidance](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#intel-hd-graphics-510-580-skylake-processors)
+WhateverGreen documents `AAPL,GfxYTile` for graphics glitches when Skylake uses Kaby Lake drivers. Run `bash sequoia-x86legacy-test.sh y-tiling` to add just that property to the test USB. The helper backs up the current USB config with the trackpad and pixel clock changes. The Dell booted and IORegistry showed `AAPL,GfxYTile=<01000000>`, but the owner reported that flicker persisted. Run `bash sequoia-x86legacy-test.sh restore-y-tiling` to restore the prior config with the trackpad and 60 Hz fixes. The owner ran a two-minute kernel and WindowServer query, which returned only its header. They then restored the prior USB configuration and confirmed the rollback output. [WhateverGreen Skylake guidance](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#intel-hd-graphics-510-580-skylake-processors)
+
+
+### Sequoia mobile framebuffer test
+
+WhateverGreen lists `0x591B0000` as its recommended Kaby Lake laptop framebuffer. Its DisplayPort connector uses bus `0x06`, which also appears in one Monterey connector record. The profile uses a different connector table and framebuffer memory allocation from the current `0x59160000` profile.
+
+Run `bash sequoia-x86legacy-test.sh mobile-framebuffer` to replace the two matching Intel graphics IDs in the USB configuration. This tests `AAPL,ig-platform-id=00001b59` and `device-id=1b590000` with the existing EDID, pixel clock override, and input settings. Boot through the test USB and check that the new profile is active. Compare flicker at the previous resolution, scaling, and refresh. Run `bash sequoia-x86legacy-test.sh restore-mobile-framebuffer` from Sequoia or Monterey to restore the prior config. [WhateverGreen Kaby Lake framebuffer table](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#intel-hd-graphics-610-650-kaby-lake-processors)
 
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
