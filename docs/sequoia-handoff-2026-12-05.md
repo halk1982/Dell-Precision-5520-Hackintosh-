@@ -52,7 +52,7 @@ Direct review of the four-second clip shows the failure at about 1.5–2 seconds
 
 ## x86legacy install test
 
-The owner approved one fresh install on the docked SSD with the USB boot model set explicitly to `x86legacy` (0xF0). This tests whether staging and sealing agree on the board ID. Hardware validation is pending. [OpenCore 1.0.8 SecureBootModel options](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Docs/Configuration.tex#L4644)
+The owner approved one fresh install on the docked SSD with the USB boot model set explicitly to `x86legacy` (0xF0). This tests whether staging and sealing agree on the board ID. On 6 December the owner ran the checksum-verified helper from Monterey. It reported `USB SecureBootModel = x86legacy` and saved the rollback copy on the installer EFI. Step 1 is complete. Resume at step 2. Boot-time model selection and sealing remain unverified. [OpenCore 1.0.8 SecureBootModel options](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Docs/Configuration.tex#L4644)
 
 1. In Monterey, connect the 64.2 GB Sequoia USB and the 500.1 GB docked SSD. Run `bash sequoia-x86legacy-test.sh apply` from the directory containing the [helper](../sequoia-x86legacy-test.sh). It backs up the active config beside it under `EFI/OC/config.before-sequoia-x86legacy.plist` and prints the new model after verifying the copy.
 2. In Disk Utility, choose **View → Show All Devices**. Under the **external 500.1 GB docked SSD**, select the existing **SequoiaTest** APFS volume, then **Edit → Add APFS Volume**. Choose **APFS** and name the new volume **SequoiaLegacy**. If that name already exists, inspect its contents before choosing a destination. Confirm the new volume and SequoiaTest appear in the same external container.

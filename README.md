@@ -6,7 +6,7 @@ This project aims to upgrade a Dell Precision 5520 from macOS Monterey 12.2 to t
 
 **6 December 2026.** The Sequoia installer boots. On the docked SSD, installation stops at `macos_seal_system_volume`: IMG4 rejects the manifest’s board ID `0x3A` against the verifier’s `0xF0`, then reports error 1130. OpenCore loaded `j152f` (0x3A) for this boot. The external System volume retained only the preparation snapshot.
 
-The approved comparison is one fresh install using `SecureBootModel=x86legacy` (0xF0) on the USB and a new external APFS volume named `SequoiaLegacy`. Hardware results are pending. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
+The approved comparison is one fresh install using `SecureBootModel=x86legacy` (0xF0) on the USB and a new external APFS volume named `SequoiaLegacy`. The helper applied the USB config and verified the rollback copy on the Dell. Creating the destination volume and booting the new config are the next steps. [Evidence, test procedure, and rollback](docs/sequoia-handoff-2026-12-05.md#x86legacy-install-test)
 
 
 ## Current checkpoint
