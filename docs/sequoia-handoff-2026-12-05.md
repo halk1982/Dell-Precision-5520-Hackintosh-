@@ -65,7 +65,7 @@ After the recorded staged boot, the owner photographed the graphical picker with
 
 ### First-boot diagnostics
 
-Run `bash sequoia-x86legacy-test.sh capture` in Monterey with the test USB connected. The helper verifies the external installer and x86legacy config, saves `config.before-sequoia-boot-capture.plist`, and enables `AppleDebug` and `ApplePanic`. It keeps the existing boot model and boot arguments. Boot `SequoiaLegacy (external)` through the USB text picker and record the screen. If it restarts, load the same USB picker once more so OpenCore can save any pending panic data. Collect the last `opencore-*.txt` for the attempted boot and any new `panic-*.txt` from the USB EFI root. [OpenCore 1.0.8 debugging options](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Docs/Configuration.tex#L3949)
+Run `bash sequoia-x86legacy-test.sh capture` in Monterey with the test USB connected. The helper verifies the external installer and x86legacy config, saves `config.before-sequoia-boot-capture.plist`, and enables `AppleDebug` and `ApplePanic`. It keeps the existing boot model and boot arguments. The owner verified both capture settings, the x86legacy model, and the USB rollback copy in Monterey. Boot `SequoiaLegacy (external)` through the USB text picker and record the screen. If it restarts, load the same USB picker once more so OpenCore can save any pending panic data. Collect the last `opencore-*.txt` for the attempted boot and any new `panic-*.txt` from the USB EFI root. [OpenCore 1.0.8 debugging options](https://github.com/acidanthera/OpenCorePkg/blob/1.0.8/Docs/Configuration.tex#L3949)
 
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
