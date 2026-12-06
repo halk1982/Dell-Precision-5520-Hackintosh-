@@ -7,8 +7,8 @@ field() { plutil -extract "$1" raw -o - "$2"; }
 
 action=${1:-apply}
 case "$action" in
-    apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock) ;;
-    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock]" ;;
+    apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling) ;;
+    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture|pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling]" ;;
 esac
 
 installer="/Volumes/Install macOS Sequoia"
@@ -47,6 +47,10 @@ case "$action" in
         backup="$oc/config.before-sequoia-pixel-clock.plist"
         baseline_model=x86legacy
         ;;
+    y-tiling|restore-y-tiling)
+        backup="$oc/config.before-sequoia-y-tiling.plist"
+        baseline_model=x86legacy
+        ;;
 esac
 baseline="$backup"
 if [[ ! -e "$backup" ]]; then
@@ -75,17 +79,26 @@ case "$action" in
         plutil -replace Misc.Debug.AppleDebug -bool true "$draft"
         plutil -replace Misc.Debug.ApplePanic -bool true "$draft"
         ;;
-    pixel-clock|restore-pixel-clock)
+    pixel-clock|restore-pixel-clock|y-tiling|restore-y-tiling)
         igpu='DeviceProperties.Add.PciRoot(0x0)/Pci(0x2,0x0)'
-        pixel_clock_key="$igpu.enable-max-pixel-clock-override"
         plutil -extract "$igpu.AAPL,ig-platform-id" xml1 -o - "$baseline" >/dev/null ||
             fail "Missing Intel graphics device properties."
-        for key in "$pixel_clock_key" "$igpu.max-pixel-clock-frequency"; do
+        case "$action" in
+            pixel-clock|restore-pixel-clock)
+                property="$igpu.enable-max-pixel-clock-override"
+                incompatible=("$property" "$igpu.max-pixel-clock-frequency")
+                ;;
+            y-tiling|restore-y-tiling)
+                property="$igpu.AAPL,GfxYTile"
+                incompatible=("$property")
+                ;;
+        esac
+        for key in "${incompatible[@]}"; do
             if plutil -extract "$key" xml1 -o - "$baseline" >/dev/null 2>&1; then
-                fail "The USB baseline already has a pixel clock setting."
+                fail "The USB baseline already has ${key##*.}."
             fi
         done
-        plutil -insert "$pixel_clock_key" -xml '<data>AQAAAA==</data>' "$draft"
+        plutil -insert "$property" -xml '<data>AQAAAA==</data>' "$draft"
         ;;
 esac
 plutil -lint "$draft"
@@ -117,5 +130,7 @@ fi
 case "$action" in
     pixel-clock) printf '%s\n' 'Sequoia pixel clock override ready on the installer USB.' ;;
     restore-pixel-clock) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
+    y-tiling) printf '%s\n' 'Sequoia Y-tiling test ready on the installer USB.' ;;
+    restore-y-tiling) printf '%s\n' 'Previous display configuration restored on the installer USB.' ;;
 esac
 printf 'Rollback copy: %s\n' "$backup"
