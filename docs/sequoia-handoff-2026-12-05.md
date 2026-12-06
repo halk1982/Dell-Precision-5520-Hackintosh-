@@ -103,7 +103,7 @@ Run `bash sequoia-x86legacy-test.sh pixel-clock` to enable `enable-max-pixel-clo
 
 ### Sequoia graphics glitch test
 
-WhateverGreen documents `AAPL,GfxYTile` for graphics glitches when Skylake uses Kaby Lake drivers. Run `bash sequoia-x86legacy-test.sh y-tiling` to add just that property to the test USB. The helper backs up the current USB config with the trackpad and pixel clock changes. Boot Sequoia through the same USB, confirm the live property in IORegistry, and compare the same window movement at the same refresh and scale with both displays connected. Run `bash sequoia-x86legacy-test.sh restore-y-tiling` to restore the prior config. [WhateverGreen Skylake guidance](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#intel-hd-graphics-510-580-skylake-processors)
+WhateverGreen documents `AAPL,GfxYTile` for graphics glitches when Skylake uses Kaby Lake drivers. Run `bash sequoia-x86legacy-test.sh y-tiling` to add just that property to the test USB. The helper backs up the current USB config with the trackpad and pixel clock changes. The Dell booted and IORegistry showed `AAPL,GfxYTile=<01000000>`, but the owner reported that flicker persisted. Run `bash sequoia-x86legacy-test.sh restore-y-tiling` to restore the prior config with the trackpad and 60 Hz fixes. Collect kernel and WindowServer display events immediately after reproducing the symptom to check for a framebuffer underrun, GPU reset, or link event. [WhateverGreen Skylake guidance](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#intel-hd-graphics-510-580-skylake-processors)
 
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
