@@ -1,5 +1,5 @@
 #!/bin/bash
-# Apply or roll back the single SecureBootModel change on the Sequoia USB.
+# Apply or roll back the Sequoia USB boot model and optional boot logging.
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -7,8 +7,8 @@ field() { plutil -extract "$1" raw -o - "$2"; }
 
 action=${1:-apply}
 case "$action" in
-    apply|restore) ;;
-    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore]" ;;
+    apply|restore|capture|restore-capture) ;;
+    *) fail "Usage: bash sequoia-x86legacy-test.sh [apply|restore|capture|restore-capture]" ;;
 esac
 
 installer="/Volumes/Install macOS Sequoia"
@@ -30,17 +30,26 @@ mountpoint=$(diskutil info -plist "$esp" | field MountPoint -)
 [[ -n "$mountpoint" ]] || fail "Missing EFI mount point."
 oc="$mountpoint/EFI/OC"
 cfg="$oc/config.plist"
-backup="$oc/config.before-sequoia-x86legacy.plist"
 [[ $(field Misc.Tools.0.Name "$cfg") == 'Shut down (Tahoe test EFI)' ]] || fail "Unexpected picker marker."
 [[ $(field PlatformInfo.Generic.SystemProductName "$cfg") == 'MacBookPro16,1' ]] || fail "Unexpected SMBIOS."
 [[ $(field Misc.Security.ApECID "$cfg") == 0 ]] || fail "Unexpected ApECID."
 
+case "$action" in
+    apply|restore)
+        backup="$oc/config.before-sequoia-x86legacy.plist"
+        baseline_model=Default
+        ;;
+    capture|restore-capture)
+        backup="$oc/config.before-sequoia-boot-capture.plist"
+        baseline_model=x86legacy
+        ;;
+esac
 baseline="$backup"
 if [[ ! -e "$backup" ]]; then
-    [[ "$action" == apply ]] || fail "Missing rollback copy."
+    [[ "$action" == apply || "$action" == capture ]] || fail "Missing rollback copy."
     baseline="$cfg"
 fi
-[[ $(field Misc.Security.SecureBootModel "$baseline") == Default ]] || fail "Expected the Default baseline."
+[[ $(field Misc.Security.SecureBootModel "$baseline") == "$baseline_model" ]] || fail "Expected the $baseline_model baseline."
 draft=$(mktemp "${TMPDIR:-/tmp}/sequoia-x86legacy.XXXXXX")
 pending=''
 cleanup() {
@@ -49,7 +58,20 @@ cleanup() {
 }
 trap cleanup EXIT
 cp "$baseline" "$draft"
-plutil -replace Misc.Security.SecureBootModel -string x86legacy "$draft"
+case "$action" in
+    apply|restore)
+        plutil -replace Misc.Security.SecureBootModel -string x86legacy "$draft"
+        ;;
+    capture|restore-capture)
+        target=$(field Misc.Debug.Target "$baseline")
+        (( (target & 65) == 65 )) || fail "Expected OpenCore file logging to be enabled."
+        debug=$(field Misc.Debug.AppleDebug "$baseline")
+        panic=$(field Misc.Debug.ApplePanic "$baseline")
+        [[ "$debug" != true || "$panic" != true ]] || fail "Apple boot and panic logging were already enabled. Send this result before rebooting."
+        plutil -replace Misc.Debug.AppleDebug -bool true "$draft"
+        plutil -replace Misc.Debug.ApplePanic -bool true "$draft"
+        ;;
+esac
 plutil -lint "$draft"
 cmp -s "$cfg" "$baseline" || cmp -s "$cfg" "$draft" || fail "USB config differs from both known states."
 if [[ ! -e "$backup" ]]; then
@@ -62,7 +84,7 @@ if [[ ! -e "$backup" ]]; then
     pending=''
 fi
 source_cfg="$draft"
-if [[ "$action" == restore ]]; then source_cfg="$backup"; fi
+if [[ "$action" == restore || "$action" == restore-capture ]]; then source_cfg="$backup"; fi
 if ! cmp -s "$cfg" "$source_cfg"; then
     pending=$(sudo mktemp "$oc/.sequoia-config.XXXXXX")
     sudo cp "$source_cfg" "$pending"
@@ -72,4 +94,8 @@ if ! cmp -s "$cfg" "$source_cfg"; then
 fi
 cmp "$source_cfg" "$cfg"
 printf 'USB SecureBootModel = %s\n' "$(field Misc.Security.SecureBootModel "$cfg")"
+if [[ "$action" == capture || "$action" == restore-capture ]]; then
+    printf 'AppleDebug = %s\n' "$(field Misc.Debug.AppleDebug "$cfg")"
+    printf 'ApplePanic = %s\n' "$(field Misc.Debug.ApplePanic "$cfg")"
+fi
 printf 'Rollback copy: %s\n' "$backup"
