@@ -87,11 +87,15 @@ Tahoe remains a separate experiment. This Dell reached Tahoe Recovery and the in
 
 Run `bash sequoia-trackpad-test.sh apply` with the 64 GB installer USB connected. The helper uses a copy of the USB’s existing VoodooI2CHID bundle and restricts its multitouch, precision touchpad, stylus, and touchscreen personalities to I2C. It points the Darwin 24 entry at the copy and skips the PS/2 pointing plugins on Darwin 24. The PS/2 keyboard entry stays enabled. The rollback config is saved as `EFI/OC/config.before-sequoia-trackpad.plist`. [Trackpad test helper](../sequoia-trackpad-test.sh)
 
-The first Dell run copied the test bundle to the USB. macOS added AppleDouble sidecars on the FAT EFI partition, and the original comparison stopped before changing the boot configuration. The helper now excludes `._*` sidecars from the comparison and still checks the kext files. The updated helper verified the staged bundle on the Dell, applied the trackpad configuration, and reported the rollback copy. Boot and input testing are pending.
+The first Dell run copied the test bundle to the USB. macOS added AppleDouble sidecars on the FAT EFI partition, and the original comparison stopped before changing the boot configuration. The helper now excludes `._*` sidecars from the comparison and still checks the kext files. The updated helper verified the staged bundle on the Dell, applied the trackpad configuration, and reported the rollback copy. The Dell booted with the revised config. The owner confirmed normal trackpad behavior, and IORegistry shows `TPXX → VoodooI2CHIDDevice → VoodooI2CPrecisionTouchpadHIDEventDriver`. The display still flickers severely.
 
 Boot `SequoiaLegacy (external)` through F12 and the USB text picker. Test holding a physical click to drag a Finder window. Check the IOService tree for VoodooI2CHID and VoodooI2CPrecisionTouchpadHIDEventDriver under TPXX. If the trackpad works, check a normal restart for the earlier shutdown panic. The USB touchscreen remains outside the test driver's match.
 
 Run `bash sequoia-trackpad-test.sh restore` from Sequoia or Monterey to restore the previous USB config. Keep the backup private.
+
+### Sequoia display timing
+
+The active EDID’s preferred 4K 60 Hz timing has a 533.28 MHz pixel clock. The 48 Hz timing needs 426.62 MHz. WhateverGreen documents a 450 MHz timing-range cap on Kaby Lake and a framebuffer-specific override. Read the live framebuffer’s `IOFBTimingRange` maximum pixel clock before testing an override. A cap between the two recorded clocks could explain the missing refresh mode. Whether the refresh mode affects the whole-panel flicker remains open. [WhateverGreen timing-range reference](https://github.com/acidanthera/WhateverGreen/blob/1.7.1/Manual/FAQ.IntelHD.en.md#hdmi-in-uhd-resolution-with-60fps)
 
 Run `bash sequoia-x86legacy-test.sh restore-capture` to restore the previous logging settings from the backup.
 
